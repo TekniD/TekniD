@@ -38,7 +38,7 @@ export const EMPTY_INSTALL: TaranaInstall = {
 export const MOUNT_TYPES = ["Wall bracket", "Pole / mast", "Roof tripod", "Chimney mount", "Tower", "Other"];
 
 /** Photo slots shown on Tarana jobs. All are required on installs. */
-export const TARANA_PHOTO_SLOTS = ["Mast / mount", "RN unit & label", "Cable entry", "Router / PoE", "Speed test"];
+export const TARANA_PHOTO_SLOTS = ["Mast / mount", "LOS Photo", "RN unit & label", "Cable entry", "Router / PoE", "Speed test"];
 
 const REQUIRED_INSTALL_FIELDS: [keyof TaranaInstall, string][] = [
   ["rnSerial", "RN serial"],
