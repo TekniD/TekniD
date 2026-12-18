@@ -180,11 +180,9 @@ async function syncOne(entry: PendingSync): Promise<void> {
     await saveProgress(id, { progress });
   }
 
-  // Done: drop the heavy Base64 payload but keep a small receipt.
-  await saveProgress(id, {
-    status: "done",
-    job: { ...job, signature: job.signature ? "uploaded" : undefined, photos: [], photoLabels: [] },
-  });
+  // Done. The full card (photos and signature too) stays on the phone so it can
+  // be viewed from the Submitted tab; "Clear invoiced" frees the space.
+  await saveProgress(id, { status: "done" });
 }
 
 let running: Promise<{ synced: number; failed: number }> | null = null;
