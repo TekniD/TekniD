@@ -7,7 +7,7 @@ import {
   uploadInvoiceDocument,
   type InvoiceLineItem,
 } from "@/lib/server/invoiceNinja";
-import { errorMessage, json, optionsNotAllowed, rejectCrossOrigin } from "@/lib/server/http";
+import { ID_RE, errorMessage, json, optionsNotAllowed, rejectCrossOrigin } from "@/lib/server/http";
 import { remember, remembered } from "@/lib/server/idempotency";
 import { mapsLink } from "@/lib/geo";
 import { installSummary } from "@/lib/install";
@@ -38,7 +38,6 @@ const MAX_BODY_BYTES = 12 * 1024 * 1024;
 /** Largest decoded document we forward to Invoice Ninja. */
 const MAX_DOC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_DOC_TYPES = /^data:image\/(png|jpeg|webp);base64,/;
-const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Basic sanity limits so a bad or tampered payload can't create a silly invoice. */
 function jobProblems(job: JobCard | undefined): string | null {

@@ -94,3 +94,14 @@ export interface PendingSync {
     uploaded: number[];
   };
 }
+
+/** GET /api/invoices/{id}: the Invoice Ninja side of a submitted job card. */
+export interface InvoiceDetails {
+  number: string;
+  /** 1 draft, 2 sent, 3 partial, 4 paid, 5 cancelled, 6 reversed */
+  statusId: string;
+  amount: number;
+  deleted: boolean;
+  lines: { product_key: string; notes: string; quantity: number; cost: number; total: number }[];
+  documents: { id: string; name: string }[];
+}

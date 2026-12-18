@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+/** Invoice Ninja hashed ids. */
+export const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
  * The app is served same-origin behind Traefik on the WireGuard network, so the
  * API routes never need CORS. We make sure no Access-Control-* header ever

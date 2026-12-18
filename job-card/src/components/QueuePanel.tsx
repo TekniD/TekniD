@@ -1,9 +1,11 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import { useState } from "react";
 import { db } from "@/lib/db";
 import { processQueue, returnToSaved } from "@/lib/sync";
 import type { PendingSync } from "@/lib/types";
+import { SubmittedJob } from "./SubmittedJob";
 import { Card } from "./ui";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -20,7 +22,7 @@ const STATUS_STYLE: Record<string, string> = {
   done: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
 };
 
-/** Shows queued job cards and what happened to each. */
+/** Shows queued job cards and what happened to each. Tap one to view it. */
 export function QueuePanel({ onEdit }: { onEdit: (entry: PendingSync) => void }) {
   const entries = useLiveQuery(
     () =>
@@ -33,6 +35,9 @@ export function QueuePanel({ onEdit }: { onEdit: (entry: PendingSync) => void })
     [],
     [],
   );
+  const [openId, setOpenId] = useState<number | null>(null);
+  const open = entries.find((e) => e.id === openId);
+  if (open) return <SubmittedJob key={open.id} entry={open} onBack={() => setOpenId(null)} />;
   if (entries.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">
@@ -66,12 +71,22 @@ export function QueuePanel({ onEdit }: { onEdit: (entry: PendingSync) => void })
         {entries.map((e) => (
           <li key={e.id} className="flex items-start justify-between gap-3 py-3">
             <div className="min-w-0">
-              <div className="truncate font-medium text-slate-900 dark:text-slate-100">{e.job.clientName}</div>
-              <div className="text-xs text-slate-500">
+              <button
+                type="button"
+                className="block min-h-11 w-full text-left"
+                onClick={() => {
+                  setOpenId(e.id!);
+                  window.scrollTo({ top: 0 });
+                }}
+              >
+                <span className="block truncate font-medium text-slate-900 dark:text-slate-100">{e.job.clientName}</span>
+                <span className="block text-xs text-slate-500">
                 {e.job.timeIn.replace("T", " ")} · {e.job.hours.toFixed(2)} h
                 {e.job.tarana?.mtnRef ? ` · ${e.job.tarana.mtnRef}` : ""}
                 {e.progress.invoiceNumber ? ` · Invoice ${e.progress.invoiceNumber}` : ""}
-              </div>
+                </span>
+                <span className="block text-xs font-semibold text-blue-700 dark:text-blue-300">View job card ›</span>
+              </button>
               {e.error ? <div className="mt-1 break-words text-xs text-red-600 dark:text-red-400">{e.error}</div> : null}
               {e.status === "error" && !e.progress.invoiceId ? (
                 <button

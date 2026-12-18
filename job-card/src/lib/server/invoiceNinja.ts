@@ -12,7 +12,7 @@
  *    PHP can't parse multipart bodies on a real PUT, so we send a POST with
  *    the Laravel method-spoofing field _method=PUT.
  */
-import type { CachedClient, CachedProduct, NewClientInput } from "../types";
+import type { CachedClient, CachedProduct, InvoiceDetails, NewClientInput } from "../types";
 
 export class InvoiceNinjaError extends Error {
   constructor(
@@ -218,4 +218,59 @@ export async function uploadInvoiceDocument(
     method: "POST",
     body: form,
   });
+}
+
+/** What the phone needs to show a submitted job card. Documents are images only. */
+export async function getInvoiceDetails(invoiceId: string): Promise<InvoiceDetails> {
+  const { data } = await inFetch<{
+    data: {
+      number: string;
+      status_id: string;
+      amount: number | string;
+      is_deleted?: boolean;
+      line_items?: { product_key?: string; notes?: string; quantity?: number; cost?: number; line_total?: number }[];
+      documents?: { id: string; name: string; type: string; is_deleted?: boolean }[];
+    };
+  }>(`/invoices/${encodeURIComponent(invoiceId)}?include=documents`);
+  return {
+    number: data.number,
+    statusId: String(data.status_id),
+    amount: Number(data.amount) || 0,
+    deleted: Boolean(data.is_deleted),
+    lines: (data.line_items ?? []).map((l) => ({
+      product_key: l.product_key ?? "",
+      notes: l.notes ?? "",
+      quantity: Number(l.quantity) || 0,
+      cost: Number(l.cost) || 0,
+      total: Number(l.line_total) || 0,
+    })),
+    documents: (data.documents ?? [])
+      .filter((d) => !d.is_deleted && /^(png|jpe?g|webp)$/i.test(d.type))
+      .map((d) => ({ id: d.id, name: d.name })),
+  };
+}
+
+/** Image type from the file's first bytes; Invoice Ninja labels downloads text/html. */
+function imageType(b: Uint8Array): string | null {
+  const ascii = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  if (b[0] === 0x89 && ascii(1, 4) === "PNG") return "image/png";
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+/** Download one attached photo or signature. Anything that isn't an image is refused. */
+export async function downloadImage(documentId: string): Promise<{ bytes: ArrayBuffer; type: string }> {
+  const { url, token } = config();
+  const path = `/documents/${encodeURIComponent(documentId)}/download`;
+  const res = await fetch(`${url}/api/v1${path}`, {
+    headers: { "X-API-TOKEN": token, "X-Requested-With": "XMLHttpRequest", Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new InvoiceNinjaError(`Invoice Ninja returned HTTP ${res.status} (GET ${path})`, res.status);
+  const bytes = await res.arrayBuffer();
+  const type = imageType(new Uint8Array(bytes));
+  if (!type) throw new InvoiceNinjaError("Document is not an image", 415);
+  return { bytes, type };
 }
